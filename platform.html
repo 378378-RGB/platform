@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>纯前端社交平台</title>
+    <style>
+        :root { --primary: #4f46e5; --vip: #f59e0b; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; --sub: #6b7280; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; }
+        
+        nav { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; padding: 15px 0; margin-bottom: 30px; }
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+        .nav-btn { padding: 8px 20px; border-radius: 20px; border: none; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-solid { background: var(--primary); color: #fff; margin-left: 10px; }
+        .profile-box { display: none; align-items: center; gap: 10px; cursor: pointer; }
+        .avatar { width: 35px; height: 35px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+        
+        .auth-container { background: var(--card); width: 100%; max-width: 400px; padding: 40px; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); margin-bottom: 40px; display: none; }
+        .auth-container.active { display: block; animation: fadeIn 0.4s ease; }
+        h2 { text-align: center; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: var(--sub); font-weight: 600; }
+        input { width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem; outline: none; }
+        input:focus { border-color: var(--primary); }
+        .submit-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 10px; }
+        .switch-mode { text-align: center; margin-top: 20px; font-size: 0.9rem; color: var(--sub); }
+        .switch-mode span { color: var(--primary); cursor: pointer; font-weight: 700; }
+
+        .section { width: 100%; max-width: 800px; margin-bottom: 50px; display: none; }
+        .section-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 20px; }
+        
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .card { background: var(--card); padding: 25px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.3s; border: 2px solid transparent; position: relative; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+        .card.recommended { border-color: var(--vip); }
+        .badge { position: absolute; top: 15px; right: -30px; background: var(--vip); color: #fff; font-size: 0.75rem; font-weight: 800; padding: 5px 40px; transform: rotate(45deg); }
+        .price { font-size: 1.8rem; font-weight: 800; margin: 10px 0; }
+        .price span { font-size: 1rem; font-weight: 400; color: var(--sub); }
+        .features { list-style: none; margin-bottom: 20px; font-size: 0.9rem; color: var(--sub); }
+        .features li { padding: 3px 0; }
+        .features li::before { content: "✓ "; color: #10b981; font-weight: bold; }
+        .card-btn { width: 100%; padding: 10px; border-radius: 8px; border: 2px solid var(--primary); background: transparent; color: var(--primary); font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .card-btn:hover { background: var(--primary); color: #fff; }
+        .card.recommended .card-btn { border-color: var(--vip); color: var(--vip); }
+        .card.recommended .card-btn:hover { background: var(--vip); color: #fff; }
+
+        .user-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .follow-btn { padding: 6px 15px; border-radius: 15px; border: 1px solid var(--primary); background: transparent; color: var(--primary); font-weight: 600; cursor: pointer; font-size: 0.85rem; transition: 0.3s; }
+        .follow-btn.following { background: #e5e7eb; border-color: #e5e7eb; color: var(--sub); }
+
+        .post-box { background: var(--card); padding: 20px; border-radius: 16px; margin-bottom: 20px; display: flex; gap: 10px; }
+        .post-box textarea { flex: 1; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem; outline: none; resize: none; height: 60px; font-family: inherit; }
+        .post-box textarea:focus { border-color: var(--primary); }
+        .post-box button { padding: 0 20px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .post-item { background: var(--card); padding: 20px; border-radius: 16px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .post-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 0.9rem; }
+        .post-meta strong { color: var(--primary); }
+        .post-meta .tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #d97706; font-weight: bold; }
+        .post-content { font-size: 1rem; line-height: 1.6; color: var(--text); }
+        .post-time { font-size: 0.8rem; color: var(--sub); margin-top: 10px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">MyPlatform</div>
+        <div id="navButtons">
+            <button class="nav-btn btn-outline" onclick="showAuth('login')">登录</button>
+            <button class="nav-btn btn-solid" onclick="showAuth('register')">免费注册</button>
+        </div>
+        <div id="userProfile" class="profile-box" onclick="logout()">
+            <div class="avatar" id="avatarLetter">U</div>
+            <span id="userDisplay" style="font-weight:600;"></span>
+        </div>
+    </nav>
+
+    <div id="loginCard" class="auth-container">
+        <h2>欢迎回来</h2>
+        <form onsubmit="handleLogin(event)">
+            <div class="form-group"><label>用户名</label><input type="text" id="loginUsername" required></div>
+            <div class="form-group"><label>密码</label><input type="password" id="loginPassword" required></div>
+            <button type="submit" class="submit-btn">登 录</button>
+        </form>
+        <div class="switch-mode">没有账号？<span onclick="showAuth('register')">立即注册</span></div>
+    </div>
+
+    <div id="registerCard" class="auth-container">
+        <h2>创建账号</h2>
+        <form onsubmit="handleRegister(event)">
+            <div class="form-group"><label>用户名</label><input type="text" id="regUsername" required></div>
+            <div class="form-group"><label>密码</label><input type="password" id="regPassword" minlength="6" required></div>
+            <button type="submit" class="submit-btn">注 册</button>
+        </form>
+        <div class="switch-mode">已有账号？<span onclick="showAuth('login')">返回登录</span></div>
+    </div>
+
+    <section class="section" id="feedSection">
+        <div class="section-title">📝 发布动态</div>
+        <div class="post-box">
+            <textarea id="postInput" placeholder="分享你的新鲜事..."></textarea>
+            <button onclick="createPost()">发布</button>
+        </div>
+        <div class="section-title" style="margin-top:30px;">🌐 广场动态</div>
+        <div id="postsContainer"></div>
+    </section>
+
+    <section class="section" id="membershipSection">
+        <div class="section-title">👑 选择适合你的会员</div>
+        <div class="cards-grid">
+            <div class="card">
+                <h3>🎁 免费版</h3>
+                <div class="price">¥0 <span>/ 永久</span></div>
+                <ul class="features"><li>基础功能</li><li>含广告</li></ul>
+                <button class="card-btn" id="btnFree">当前方案</button>
+            </div>
+            <div class="card recommended">
+                <div class="badge">推荐</div>
+                <h3>👑 VIP 会员</h3>
+                <div class="price">¥29 <span>/ 月</span></div>
+                <ul class="features"><li>无限下载</li><li>去广告</li></ul>
+                <button class="card-btn" onclick="upgradeMembership('VIP')">立即开通</button>
+            </div>
+            <div class="card">
+                <h3>💎 SVIP 尊享</h3>
+                <div class="price">¥59 <span>/ 月</span></div>
+                <ul class="features"><li>极速通道</li><li>AI 工具</li></ul>
+                <button class="card-btn" onclick="upgradeMembership('SVIP')">立即开通</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="socialSection">
+        <div class="section-title">🌐 发现更多用户</div>
+        <div class="cards-grid" id="usersGrid"></div>
+    </section>
+
+<script>
+    // --- 本地数据库模拟 (LocalStorage) ---
+    const DB = {
+        getUsers: () => JSON.parse(localStorage.getItem('users') || '[]'),
+        saveUsers: (users) => localStorage.setItem('users', JSON.stringify(users)),
+        getPosts: () => JSON.parse(localStorage.getItem('posts') || '[]'),
+        savePosts: (posts) => localStorage.setItem('posts', JSON.stringify(posts)),
+        getCurrentUser: () => JSON.parse(localStorage.getItem('currentUser') || 'null'),
+        setCurrentUser: (user) => localStorage.setItem('currentUser', JSON.stringify(user))
+    };
+
+    let currentUser = DB.getCurrentUser();
+    updateUI();
+
+    // --- 1. 界面切换 ---
+    function showAuth(type) {
+        document.getElementById('loginCard').classList.toggle('active', type === 'login');
+        document.getElementById('registerCard').classList.toggle('active', type === 'register');
+    }
+
+    function updateUI() {
+        const navBtns = document.getElementById('navButtons');
+        const profileBox = document.getElementById('userProfile');
+        const sections = document.querySelectorAll('.section');
+
+        if (currentUser) {
+            navBtns.style.display = 'none';
+            profileBox.style.display = 'flex';
+            document.getElementById('userDisplay').textContent = currentUser.username;
+            document.getElementById('avatarLetter').textContent = currentUser.username[0].toUpperCase();
+            sections.forEach(s => s.style.display = 'block');
+            renderPosts();
+            renderUsers();
+            updateMemberUI();
+        } else {
+            navBtns.style.display = 'block';
+            profileBox.style.display = 'none';
+            sections.forEach(s => s.style.display = 'none');
+            showAuth('login');
+        }
+    }
+
+    // --- 2. 注册与登录 ---
+    function handleRegister(e) {
+        e.preventDefault();
+        const username = document.getElementById('regUsername').value;
+        const password = document.getElementById('regPassword').value;
+        const users = DB.getUsers();
+        
+        if (users.find(u => u.username === username)) return alert('用户名已存在！');
+        
+        const newUser = { id: Date.now(), username, password, membership: 'FREE', following: [] };
+        users.push(newUser);
+        DB.saveUsers(users);
+        alert('注册成功，请登录');
+        showAuth('login');
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
+        const users = DB.getUsers();
+        const user = users.find(u => u.username === username && u.password === password);
+        
+        if (!user) return alert('用户名或密码错误！');
+        
+        currentUser = user;
+        DB.setCurrentUser(user);
+        updateUI();
+    }
+
+    function logout() {
+        if(confirm('确定要退出登录吗？')) {
+            currentUser = null;
+            DB.setCurrentUser(null);
+            updateUI();
+        }
+    }
+
+    // --- 3. 动态功能 ---
+    function createPost() {
+        const input = document.getElementById('postInput');
+        const content = input.value.trim();
+        if (!content) return;
+        
+        const posts = DB.getPosts();
+        posts.unshift({
+            id: Date.now(),
+            userId: currentUser.id,
+            username: currentUser.username,
+            membership: currentUser.membership,
+            content: content,
+            time: new Date().toLocaleString()
+        });
+        DB.savePosts(posts);
+        input.value = '';
+        renderPosts();
+    }
+
+    function renderPosts() {
+        const container = document.getElementById('postsContainer');
+        const posts = DB.getPosts();
+        container.innerHTML = posts.map(p => `
+            <div class="post-item">
+                <div class="post-meta">
+                    <strong>${p.username}</strong>
+                    ${p.membership !== 'FREE' ? `<span class="tag">${p.membership}</span>` : ''}
+                </div>
+                <div class="post-content">${p.content}</div>
+                <div class="post-time">${p.time}</div>
+            </div>
+        `).join('');
+    }
+
+    // --- 4. 社交关注 ---
+    function renderUsers() {
+        const users = DB.getUsers().filter(u => u.id !== currentUser.id);
+        const grid = document.getElementById('usersGrid');
+        grid.innerHTML = users.map(u => {
+            const isFollowing = currentUser.following?.includes(u.id);
+            return `
+            <div class="card">
+                <div class="user-header">
+                    <div class="user-info">
+                        <div class="avatar">${u.username[0].toUpperCase()}</div>
+                        <strong>${u.username}</strong>
+                    </div>
+                    <button class="follow-btn ${isFollowing ? 'following' : ''}" onclick="toggleFollow(${u.id})">
+                        ${isFollowing ? '已关注' : '+ 关注'}
+                    </button>
+                </div>
+                <p style="margin-top:10px; color:var(--sub); font-size:0.9rem;">会员等级：${u.membership}</p>
+            </div>`;
+        }).join('');
+    }
+
+    function toggleFollow(targetId) {
+        let users = DB.getUsers();
+        let userIndex = users.findIndex(u => u.id === currentUser.id);
+        
+        if (!users[userIndex].following) users[userIndex].following = [];
+        
+        const idx = users[userIndex].following.indexOf(targetId);
+        if (idx > -1) {
+            users[userIndex].following.splice(idx, 1);
+        } else {
+            users[userIndex].following.push(targetId);
+        }
+        
+        DB.saveUsers(users);
+        currentUser = users[userIndex];
+        DB.setCurrentUser(currentUser);
+        renderUsers();
+    }
+
+    // --- 5. 会员升级 ---
+    function upgradeMembership(level) {
+        let users = DB.getUsers();
+        let userIndex = users.findIndex(u => u.id === currentUser.id);
+        users[userIndex].membership = level;
+        
+        DB.saveUsers(users);
+        currentUser = users[userIndex];
+        DB.setCurrentUser(currentUser);
+        
+        updateMemberUI();
+        renderPosts();
+        alert(`🎉 恭喜！您已成功升级为 ${level} 会员！`);
+    }
+
+    function updateMemberUI() {
+        document.getElementById('btnFree').textContent = currentUser.membership === 'FREE' ? '当前方案' : '切换免费版';
+        document.getElementById('btnFree').onclick = () => upgradeMembership('FREE');
+    }
+</script>
+</body>
+</html>
